@@ -28,41 +28,55 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings-widgets")
             }
 
-            if !ZooxConfig.isConfigured {
-                Notice(tone: .warn, text: "Zoox sign-in isn't configured in this build. Fill in ZooxSecrets.swift and rebuild.")
-            }
+            if !store.isDemo {
+                if !ZooxConfig.isConfigured {
+                    Notice(tone: .warn, text: "Zoox sign-in isn't configured in this build. Fill in ZooxSecrets.swift and rebuild.")
+                }
 
-            Panel(
-                title: "Zoox accounts",
-                footer: "Add as many accounts as you like. Switching never signs anyone out: tap an account to show just that one, or choose All accounts."
-            ) {
-                if store.accounts.count > 1 { AccountSwitcher() }
-                ForEach(store.accounts) { a in
-                    NavRow(route: .account(a.id)) {
-                        InfoRow(
-                            symbol: a.source == .import ? "doc.fill" : store.hasTokens(a.id) ? "person.crop.circle.fill" : "person.crop.circle.badge.exclamationmark",
-                            tint: store.hasTokens(a.id) || a.source == .import ? Palette.distance : Palette.time,
-                            title: a.name,
-                            subtitle: subtitle(a),
-                            value: Fmt.int(a.shownRides.count)
-                        )
+                Panel(
+                    title: "Zoox accounts",
+                    footer: "Add as many accounts as you like. Switching never signs anyone out: tap an account to show just that one, or choose All accounts."
+                ) {
+                    if store.accounts.count > 1 { AccountSwitcher() }
+                    ForEach(store.accounts) { a in
+                        NavRow(route: .account(a.id)) {
+                            InfoRow(
+                                symbol: a.source == .import ? "doc.fill" : store.hasTokens(a.id) ? "person.crop.circle.fill" : "person.crop.circle.badge.exclamationmark",
+                                tint: store.hasTokens(a.id) || a.source == .import ? Palette.distance : Palette.time,
+                                title: a.name,
+                                subtitle: subtitle(a),
+                                value: Fmt.int(a.shownRides.count)
+                            )
+                        }
+                    }
+                    ActionRow(action: {
+                        router.signInTarget = nil
+                        router.showSignIn = true
+                    }) {
+                        InfoRow(symbol: "plus", tint: Palette.accent, title: "Connect a Zoox account", subtitle: "Verify your number by text message")
+                    }
+                    if store.accounts.contains(where: { store.hasTokens($0.id) }) {
+                        ActionRow(showsChevron: false, action: { Task { await store.sync() } }) {
+                            InfoRow(symbol: "arrow.clockwise", tint: Palette.distance, title: store.status.isSyncing ? "Syncing…" : "Sync all accounts")
+                        }
+                        .disabled(store.status.isSyncing)
+                        ActionRow(showsChevron: false, action: { Task { await store.rescanEverything() } }) {
+                            InfoRow(symbol: "arrow.triangle.2.circlepath", tint: Palette.time, title: "Rescan every ride", subtitle: "Re-reads your full history from Zoox")
+                        }
+                        .disabled(store.status.isSyncing)
                     }
                 }
-                ActionRow(action: {
-                    router.signInTarget = nil
-                    router.showSignIn = true
-                }) {
-                    InfoRow(symbol: "plus", tint: Palette.accent, title: "Connect a Zoox account", subtitle: "Verify your number by text message")
-                }
-                if store.accounts.contains(where: { store.hasTokens($0.id) }) {
-                    ActionRow(showsChevron: false, action: { Task { await store.sync() } }) {
-                        InfoRow(symbol: "arrow.clockwise", tint: Palette.distance, title: store.status.isSyncing ? "Syncing…" : "Sync all accounts")
+
+            }
+            Panel(title: "Demo account") {
+                if store.isDemo {
+                    ActionRow(action: { router.exitDemo = true }) {
+                        InfoRow(symbol: "rectangle.portrait.and.arrow.right", tint: Palette.accent, title: "Sign out of demo", subtitle: "Discard changes to fictional rides")
                     }
-                    .disabled(store.status.isSyncing)
-                    ActionRow(showsChevron: false, action: { Task { await store.rescanEverything() } }) {
-                        InfoRow(symbol: "arrow.triangle.2.circlepath", tint: Palette.time, title: "Rescan every ride", subtitle: "Re-reads your full history from Zoox")
+                } else {
+                    ActionRow(action: { router.showDemo = true }) {
+                        InfoRow(symbol: "person.crop.circle", tint: Palette.accent, title: "Demo sign-in", subtitle: "Explore 120 fictional rides")
                     }
-                    .disabled(store.status.isSyncing)
                 }
             }
 
@@ -76,23 +90,25 @@ struct SettingsView: View {
                     .font(AppFont.zoox(13.5, relativeTo: .footnote)).foregroundStyle(Palette.zooxDim).padding(.horizontal, 6)
             }
 
-            FavoritePlacesPanel()
+            if !store.isDemo { FavoritePlacesPanel() }
 
             Panel(title: "Rides") {
                 ActionRow(action: { router.tab = .rides }) {
                     InfoRow(symbol: "tray.full.fill", tint: Palette.distance, title: "View saved rides",
                             subtitle: store.accounts.count > 1 ? "Selected accounts" : nil, value: Fmt.int(store.rides.count))
                 }
-                ActionRow(action: { router.showImporter = true }) {
-                    InfoRow(symbol: "square.and.arrow.down", tint: Palette.money, title: "Import a ride file", subtitle: "JSON or CSV")
+                if !store.isDemo {
+                    ActionRow(action: { router.showImporter = true }) {
+                        InfoRow(symbol: "square.and.arrow.down", tint: Palette.money, title: "Import a ride file", subtitle: "JSON or CSV")
+                    }
+                    .disabled(store.status.isSyncing)
                 }
-                .disabled(store.status.isSyncing)
                 if !store.rides.isEmpty {
                     NavRow(route: .export) {
                         InfoRow(symbol: "square.and.arrow.up", tint: Palette.place, title: "Export rides", subtitle: "CSV spreadsheet or PDF recap")
                     }
                 }
-                if store.totalRideCount > 0 {
+                if !store.isDemo && store.totalRideCount > 0 {
                     ActionRow(showsChevron: false, action: { confirmClear = true }) {
                         InfoRow(symbol: "trash", tint: Palette.danger, title: "Delete all saved rides", subtitle: "Across all accounts")
                     }

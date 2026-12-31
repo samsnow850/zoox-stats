@@ -80,6 +80,8 @@ final class Router {
     /// A map layer another screen wants the Map tab to open on.
     var mapLayer: MapTabView.Mode?
     var showSignIn = false
+    var showDemo = false
+    var exitDemo = false
     /// The account a sign-in should refresh; nil adds a new account.
     var signInTarget: String?
     var showRecap = false

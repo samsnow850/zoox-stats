@@ -60,6 +60,7 @@ final class RideStore {
     /// Rides the rider wants to take each month.
     var monthlyGoal: Int = max(1, UserDefaults.standard.object(forKey: "zoox.goal.monthly") as? Int ?? 10) {
         didSet {
+            guard !isDemo else { return }
             UserDefaults.standard.set(monthlyGoal, forKey: "zoox.goal.monthly")
             WidgetBridge.update(rides: rides, goal: monthlyGoal)
         }
@@ -73,6 +74,19 @@ final class RideStore {
     static let fullScanEvery: TimeInterval = 7 * 86_400
 
     private let transport: HTTPTransport
+    private(set) var isDemo = false
+
+    /// A separate, memory-only library with no access to saved accounts or tokens.
+    init(demoAccount: Account) {
+        transport = { _ in throw URLError(.notConnectedToInternet) }
+        isDemo = true
+        nicknames = [:]
+        monthlyGoal = 10
+        accounts = [demoAccount]
+        selectedId = demoAccount.id
+        rebuild()
+        ready = true
+    }
 
     init(transport: @escaping HTTPTransport = ZooxClient.urlSessionTransport) {
         self.transport = transport
@@ -145,16 +159,18 @@ final class RideStore {
         notes = visibleNotes
         rides = merged
         version += 1
-        WidgetBridge.update(rides: merged, goal: monthlyGoal)
+        if !isDemo { WidgetBridge.update(rides: merged, goal: monthlyGoal) }
     }
 
     private func persist() throws {
+        guard !isDemo else { return }
         saveCounter += 1
         try LibraryFile.save(Library(accounts: accounts, selectedId: selectedId), order: saveCounter)
     }
 
     /// Same as `persist`, but the file is written in the background.
     private func persistInBackground() {
+        guard !isDemo else { return }
         let library = Library(accounts: accounts, selectedId: selectedId)
         saveCounter += 1
         let order = saveCounter
@@ -180,6 +196,7 @@ final class RideStore {
 
     /// Signs out of one account; its synced rides stay, and any from receipts hide until the next sign-in.
     func disconnect(_ id: String) {
+        guard !isDemo else { return }
         resetDiagnostics()
         TokenVault.clear(id: id)
         tokenMap[id] = nil
@@ -191,6 +208,7 @@ final class RideStore {
 
     /// Removes an account and its rides.
     func remove(_ id: String) {
+        guard !isDemo else { return }
         resetDiagnostics()
         TokenVault.clear(id: id)
         tokenMap[id] = nil
@@ -205,6 +223,7 @@ final class RideStore {
     /// Saves a fresh sign-in: into `target` when reconnecting, into the account with the same phone number,
     /// or as a new account. Then syncs it.
     func connect(_ t: ZooxTokens, replacing target: String? = nil) async {
+        guard !isDemo else { return }
         let id: String
         if let target, accounts.contains(where: { $0.id == target }) {
             id = target
@@ -509,6 +528,7 @@ extension RideStore {
     }
 
     func setNickname(_ name: String?, for key: String) {
+        guard !isDemo else { return }
         PlaceNicknames.set(name, for: key)
         nicknames = PlaceNicknames.all
         rebuild()

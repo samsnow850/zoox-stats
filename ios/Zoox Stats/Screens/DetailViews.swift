@@ -108,8 +108,10 @@ struct RideDetailView: View {
             NavigationLink(value: Route.place(key)) { row }
                 .buttonStyle(.plain)
                 .contextMenu {
-                    Button { naming = NamingTarget(key: key, address: place.name ?? fallback) } label: {
-                        Label(nick == nil ? "Name this place" : "Rename place", systemImage: "star")
+                    if !store.isDemo {
+                        Button { naming = NamingTarget(key: key, address: place.name ?? fallback) } label: {
+                            Label(nick == nil ? "Name this place" : "Rename place", systemImage: "star")
+                        }
                     }
                 }
         } else {
@@ -128,22 +130,24 @@ struct PlaceDetailView: View {
             let list = Selectors.rides(forPlace: key, in: store.rides)
             ScreenScroll {
                 if let c = place.coordinate { PlaceMap(point: c) }
-                Button { naming = true } label: {
-                    HStack(spacing: 14) {
-                        IconChip(symbol: store.nicknames[key].map { PlaceNicknames.symbol(for: $0) } ?? "star", tint: Palette.time)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(store.nicknames[key] == nil ? "Name this place" : "Rename \"\(place.label)\"").font(AppFont.zoox(17, strong: true, relativeTo: .body))
-                            Text("Like Home or Work. Rides will show this name.").font(AppFont.zoox(13.5, relativeTo: .footnote)).foregroundStyle(Palette.zooxDim)
+                if !store.isDemo {
+                    Button { naming = true } label: {
+                        HStack(spacing: 14) {
+                            IconChip(symbol: store.nicknames[key].map { PlaceNicknames.symbol(for: $0) } ?? "star", tint: Palette.time)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(store.nicknames[key] == nil ? "Name this place" : "Rename \"\(place.label)\"").font(AppFont.zoox(17, strong: true, relativeTo: .body))
+                                Text("Like Home or Work. Rides will show this name.").font(AppFont.zoox(13.5, relativeTo: .footnote)).foregroundStyle(Palette.zooxDim)
+                            }
+                            Spacer()
+                            RowChevron()
                         }
-                        Spacer()
-                        RowChevron()
+                        .padding(16)
+                        .cardSurface()
+                        .contentShape(.rect)
                     }
-                    .padding(16)
-                    .cardSurface()
-                    .contentShape(.rect)
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityIdentifier("name-place")
                 }
-                .buttonStyle(PressScaleStyle())
-                .accessibilityIdentifier("name-place")
                 TileGrid {
                     StatTile(symbol: "car.fill", tint: Palette.accent, label: "Rides", value: Fmt.int(place.rideIds.count))
                     StatTile(symbol: "arrow.up.circle.fill", tint: Palette.distance, label: "Pickups", value: Fmt.int(place.pickups))

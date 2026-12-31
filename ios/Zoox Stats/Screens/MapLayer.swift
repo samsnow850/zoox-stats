@@ -121,6 +121,11 @@ struct RideMapLayer: View {
             let built = await MapLayerBuilder.build(rides: store.rides, year: next.year)
             guard !Task.isCancelled else { return }
             layer = built
+        }
+        .onChange(of: layer?.id) {
+            // The initial Areas view may have switched to Routes while the data loaded.
+            guard let built = layer else { return }
+            let next = key
             // Refit for a new year, not when a background sync adds a ride while you're looking around.
             if fittedKey == nil || fittedKey?.account != next.account || fittedKey?.year != next.year {
                 selected = nil

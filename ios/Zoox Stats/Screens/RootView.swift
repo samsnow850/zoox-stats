@@ -24,6 +24,7 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(Router.TabKey.settings)
         }
+        .fullScreenCover(isPresented: $router.showDemo) { DemoSignInView() }
         .sheet(isPresented: $router.showSignIn) {
             SignInView().brandSheetStyle([.large])
         }

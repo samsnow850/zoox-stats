@@ -50,6 +50,24 @@ struct Integration {
             await store.connect(ZooxTokens(accessToken: token, refreshToken: "fixture", expiresAt: .distantFuture, phoneNumber: number))
         }
         precondition(store.accounts.count == 2 && store.rides.count == 2)
+        let libraryOrder = LibraryFile.order
+        let widgets = WidgetBridge.last
+        let tokenIDs = Set(TokenVault.values.keys)
+        precondition(DemoAccount.signIn(phone: "2025550147", password: "wrong") == nil)
+        precondition(DemoAccount.signIn(phone: "2025550199", password: "RideDemo120") == nil)
+        let sampleAccount = DemoAccount.signIn(phone: "+1 (202) 555-0147", password: "RideDemo120")!
+        let demo = RideStore(demoAccount: sampleAccount)
+        precondition(demo.isDemo && !demo.isConnected && demo.rides.count == 120)
+        precondition(Set(demo.rides.map(\.id)).count == 120 && Set(demo.rides.compactMap(\.city)).count == 2)
+        precondition(demo.rides.allSatisfy { $0.path?.first == $0.pickup.coordinate && $0.path?.last == $0.dropoff.coordinate })
+        demo.setNote("Demo only", for: "demo-1")
+        try demo.deleteRide("demo-0")
+        await demo.connect(ZooxTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture))
+        precondition(!demo.isConnected && demo.rides.count == 119)
+        precondition(LibraryFile.order == libraryOrder && WidgetBridge.last == widgets && Set(TokenVault.values.keys) == tokenIDs)
+        let fresh = RideStore(demoAccount: DemoAccount.signIn(phone: "2025550147", password: "RideDemo120")!)
+        precondition(fresh.rides.count == 120 && fresh.notes.isEmpty && store.rides.count == 2)
+        print("Demo login, route data, isolation and reset passed")
         let first = store.accounts[0].id
         store.select(first)
         precondition(store.rides.map(\.id) == ["one"] && WidgetBridge.last == store.rides)

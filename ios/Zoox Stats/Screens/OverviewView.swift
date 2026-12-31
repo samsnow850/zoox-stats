@@ -24,6 +24,10 @@ struct OverviewView: View {
     @ViewBuilder private var content: some View {
         if !store.ready {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground()
+        } else if store.isDemo && store.rides.isEmpty {
+            EmptyStateView(symbol: "car", title: "No demo rides left", message: "Sign in again to restore the sample trips.") {
+                Button("Sign out of demo") { router.exitDemo = true }.buttonStyle(.pill)
+            }
         } else if store.rides.isEmpty {
             ScreenScroll {
                 LiveRideBanner()
@@ -41,6 +45,8 @@ struct OverviewView: View {
                             .buttonStyle(.pill)
                         Button("Import a ride file") { router.showImporter = true }
                             .buttonStyle(.pillQuiet)
+                        Button("Demo sign-in") { router.showDemo = true }
+                            .font(.headline).frame(minHeight: 44)
                     }
                 }
                 .frame(minHeight: 460)
@@ -198,6 +204,7 @@ private struct OverviewList: View {
     }
 
     private var footer: String {
+        if store.isDemo { return "Demo account · Fictional trips" }
         var first = ""
         if let source = store.source { first = source == .zoox ? "Synced from Zoox" : "Imported from a file" }
         if let syncedAt = store.syncedAt { first += " · " + syncedAt.formatted(date: .abbreviated, time: .shortened) }

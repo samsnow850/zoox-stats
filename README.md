@@ -14,7 +14,7 @@ Built with SwiftUI for **iOS 17 and later**. This independent project is unaffil
 
 ## Try it without an account
 
-On a Mac with Xcode and an iPhone simulator installed, run these commands in Terminal. The example configuration leaves account sign-in disabled.
+On a Mac with Xcode and an iPhone simulator installed, run these commands in Terminal. The example configuration leaves real Zoox sign-in disabled.
 
 ```sh
 git clone https://github.com/samsnow850/zoox-stats.git
@@ -24,8 +24,9 @@ open "ios/Zoox Stats.xcodeproj"
 ```
 
 1. Select the **Zoox Stats** scheme, choose an iPhone simulator, and press **⌘R**.
-2. Drag [examples/rides.csv](examples/rides.csv) into the simulator and save it in Files. On Overview, choose **Import a ride file** and select the CSV.
-3. Open **Rides** to inspect two fictional Las Vegas trips. Select **All time** if a date filter hides them. You can also explore **Map → Areas** with an empty library.
+2. Choose **Demo sign-in → Fill demo credentials → Sign in to demo** on Overview or in Settings. Explore 120 fictional rides without SMS or a Zoox account. **Settings → Sign out of demo** discards demo ride edits and returns to your library. The demo uses no live sync and leaves your widgets unchanged.
+3. To test file imports separately, drag [examples/rides.csv](examples/rides.csv) into the simulator and save it in Files. On Overview, choose **Import a ride file** and select the CSV.
+4. Open **Rides** to inspect two fictional Las Vegas trips. Select **All time** if a date filter hides them. You can also explore **Map → Areas** with an empty library.
 
 To import your own data, use a CSV with a header row like the sample or a JSON array of trip objects. Include coordinates to place stops on the map. You can remove a single trip from its actions menu or clear local history in Settings. A later import or sync can restore a deleted trip.
 

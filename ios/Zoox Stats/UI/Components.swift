@@ -515,7 +515,11 @@ struct SyncButton: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        if store.status.isSyncing {
+        if store.isDemo {
+            Menu("Demo") {
+                Button("Sign out of demo") { router.exitDemo = true }
+            }
+        } else if store.status.isSyncing {
             ProgressView()
         } else {
             Button {
