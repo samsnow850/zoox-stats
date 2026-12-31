@@ -1,0 +1,3 @@
+id,pickup_time,drop_off_time,pickup,pickup_lat,pickup_lng,dropoff,dropoff_lat,dropoff_lng,miles,fare
+demo-1,2026-05-10T17:00:00Z,2026-05-10T17:10:00Z,Flamingo,36.1151,-115.1728,Park Avenue,36.1041,-115.1755,1.2,0
+demo-2,2026-05-11T18:15:00Z,2026-05-11T18:30:00Z,Park Avenue,36.1041,-115.1755,Flamingo,36.1151,-115.1728,1.4,0
